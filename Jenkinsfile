@@ -45,7 +45,7 @@ pipeline {
                         SCP="scp -i $KEY -o StrictHostKeyChecking=no"
 
                         $SSH $SSH_USER@docker 'mkdir -p ~/myapp'
-                        $SCP index.js package.json Dockerfile $SSH_USER@docker:myapp/
+                        $SCP index.js index.test.js package.json Dockerfile $SSH_USER@docker:myapp/
                         $SSH $SSH_USER@docker 'cd ~/myapp \
                           && docker build -t myapp:latest . \
                           && (docker rm -f myapp 2>/dev/null; \
