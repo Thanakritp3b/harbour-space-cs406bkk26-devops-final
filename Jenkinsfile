@@ -34,5 +34,25 @@ pipeline {
                 }
             }
         }
+
+        stage('Deploy to docker') {
+            steps {
+                withCredentials([sshUserPrivateKey(credentialsId: 'deploy-key',
+                                                   keyFileVariable: 'KEY',
+                                                   usernameVariable: 'SSH_USER')]) {
+                    sh '''
+                        SSH="ssh -i $KEY -o StrictHostKeyChecking=no"
+                        SCP="scp -i $KEY -o StrictHostKeyChecking=no"
+
+                        $SSH $SSH_USER@docker 'mkdir -p ~/myapp'
+                        $SCP index.js package.json Dockerfile $SSH_USER@docker:myapp/
+                        $SSH $SSH_USER@docker 'cd ~/myapp \
+                          && docker build -t myapp:latest . \
+                          && (docker rm -f myapp 2>/dev/null; \
+                              docker run -d --name myapp --restart unless-stopped -p 4444:4444 myapp:latest)'
+                    '''
+                }
+            }
+        }
     }
 }
