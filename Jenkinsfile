@@ -54,5 +54,25 @@ pipeline {
                 }
             }
         }
+        stage('Deploy to kubernetes') {
+            steps {
+                withCredentials([sshUserPrivateKey(credentialsId: 'deploy-key',
+                                                   keyFileVariable: 'KEY',
+                                                   usernameVariable: 'SSH_USER')]) {
+                    sh '''
+                        SSH="ssh -i $KEY -o StrictHostKeyChecking=no"
+                        SCP="scp -i $KEY -o StrictHostKeyChecking=no"
+
+                        docker build -t myapp:latest .
+                        docker save myapp:latest | $SSH $SSH_USER@kubernetes 'sudo k3s ctr images import -'
+
+                        $SCP k8s.yaml $SSH_USER@kubernetes:/tmp/k8s.yaml
+                        $SSH $SSH_USER@kubernetes 'kubectl apply -f /tmp/k8s.yaml \
+                          && kubectl rollout restart deployment/myapp \
+                          && kubectl rollout status deployment/myapp --timeout=120s'
+                    '''
+                }
+            }
+        }
     }
 }
